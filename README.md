@@ -25,15 +25,16 @@ Most ASO tools lock batch keyword checks behind subscriptions, require cloud acc
 - **Zero core dependencies** — Built with pure Python standard library (`http.server`, `urllib`, `plistlib`, `sqlite3`, `concurrent.futures`) and vanilla HTML/CSS/JS with zero external CDNs.
 - **No artificial caps** — Score unlimited keywords across up to 10 App Store storefronts in parallel.
 - **Transparent scoring** — Every Demand, Difficulty, and Opportunity score (1–100) uses an explicit, inspectable formula.
-- **Calm, high-contrast UI** — Flat hairline dark and light workbench layout with tabular monospace numbers and interactive SVG charts.
+- **Multi-app workspace** — Manage multiple apps in a single SQLite database with an inline sidebar app switcher (`project_id` isolation across keywords, listings, and rivals) and automatic migration from single-app databases.
+- **Calm, high-contrast UI** — Flat hairline dark and light workbench layout with tabular monospace numbers, inline controls (zero browser popups), and interactive SVG charts.
 
 ## Screenshots
 
 ### Keywords & Difficulty vs. Demand (Dark)
-![Termvane Keywords — Dark Mode](./assets/screenshots/keywords-dark.png)
+![Termvane Keywords — Dark Mode](./assets/screenshots/keywords-v2-dark.png)
 
 ### Listings & Store Preview (Light)
-![Termvane Listings — Light Mode](./assets/screenshots/listings-light.png)
+![Termvane Listings — Light Mode](./assets/screenshots/listings-v2-light.png)
 
 ## Features
 
@@ -185,7 +186,11 @@ Core Termvane requires zero `pip` installs. If you want to pull/push Google Play
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
-| `GET` | `/api/meta` | App version, supported storefronts, starter presets, and Google Play client status |
+| `GET` | `/api/meta` | App version, supported storefronts, starter presets, projects, and Google Play client status |
+| `GET` | `/api/projects` | List all apps/projects with keyword, listing, and rival counts |
+| `POST` | `/api/projects` | Create a new app (`{"name": "...", "package_name": "..."}`) |
+| `POST` | `/api/projects/:id` | Rename or update a project's package name |
+| `DELETE` | `/api/projects/:id` | Delete an app and its scoped snapshots, listings, and rivals |
 | `GET` | `/api/keywords/history` | List saved snapshots (`?country=us&q=term&limit=300`) |
 | `POST` | `/api/keywords/batch` | Score & persist `{"keywords": [...], "countries": ["us"]}` |
 | `DELETE` | `/api/keywords/history/:id` | Delete a single keyword snapshot |
