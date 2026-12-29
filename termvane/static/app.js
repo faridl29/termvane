@@ -1028,24 +1028,73 @@ async function switchProject(nextId) {
 function setupProjectSwitcher() {
   const sel = document.getElementById("project-select");
   const addBtn = document.getElementById("btn-new-project");
+  const form = document.getElementById("new-project-form");
+  const nameInput = document.getElementById("new-project-name");
+  const pkgInput = document.getElementById("new-project-pkg");
+  const createBtn = document.getElementById("btn-create-project");
+  const cancelBtn = document.getElementById("btn-cancel-project");
+  const errEl = document.getElementById("new-project-err");
+
   if (sel) {
     sel.addEventListener("change", (ev) => {
       switchProject(ev.target.value);
     });
   }
-  if (addBtn) {
-    addBtn.addEventListener("click", async () => {
-      const name = prompt("New app name:", "");
-      if (!name || !name.trim()) return;
-      const pkg = prompt("Android package name (optional):", "") || "";
+
+  const closeForm = () => {
+    if (!form) return;
+    form.classList.add("hidden");
+    nameInput.value = "";
+    pkgInput.value = "";
+    errEl.textContent = "";
+    errEl.classList.add("hidden");
+  };
+
+  const submitForm = async () => {
+    const name = nameInput.value.trim();
+    if (!name) {
+      errEl.textContent = "App name is required.";
+      errEl.classList.remove("hidden");
+      nameInput.focus();
+      return;
+    }
+    createBtn.disabled = true;
+    errEl.classList.add("hidden");
+    try {
       const res = await api("/api/projects", {
         method: "POST",
-        body: { name: name.trim(), package_name: pkg.trim() },
+        body: { name, package_name: pkgInput.value.trim() },
       });
       state.projects = res.items || state.projects;
+      closeForm();
       if (res.item && res.item.id) {
         await switchProject(res.item.id);
       }
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.classList.remove("hidden");
+    } finally {
+      createBtn.disabled = false;
+    }
+  };
+
+  if (addBtn && form) {
+    addBtn.addEventListener("click", () => {
+      const isHidden = form.classList.contains("hidden");
+      if (isHidden) {
+        form.classList.remove("hidden");
+        nameInput.focus();
+      } else {
+        closeForm();
+      }
+    });
+    cancelBtn.addEventListener("click", closeForm);
+    createBtn.addEventListener("click", submitForm);
+    [nameInput, pkgInput].forEach((inp) => {
+      inp.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") submitForm();
+        if (ev.key === "Escape") closeForm();
+      });
     });
   }
 }

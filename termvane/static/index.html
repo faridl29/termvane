@@ -26,6 +26,16 @@
         <button id="btn-new-project" class="project-add-btn" type="button" title="Add app" aria-label="Add app">+</button>
       </div>
 
+      <div id="new-project-form" class="project-create hidden" aria-label="Create new app">
+        <input id="new-project-name" type="text" placeholder="App name" autocomplete="off" />
+        <input id="new-project-pkg" type="text" placeholder="Package (optional)" autocomplete="off" />
+        <div class="row gap-xs">
+          <button id="btn-create-project" class="btn btn-primary btn-xs grow-btn" type="button">Create</button>
+          <button id="btn-cancel-project" class="btn btn-ghost btn-xs" type="button">Cancel</button>
+        </div>
+        <span id="new-project-err" class="project-err hidden"></span>
+      </div>
+
       <nav class="nav-list" role="tablist" aria-label="Sections">
         <button class="nav-item active" data-tab="keywords" type="button" role="tab" aria-selected="true">
           <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
