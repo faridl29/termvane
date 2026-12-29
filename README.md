@@ -26,15 +26,15 @@ Most ASO tools lock batch keyword checks behind subscriptions, require cloud acc
 - **No artificial caps** — Score unlimited keywords across up to 10 App Store storefronts in parallel.
 - **Transparent scoring** — Every Demand, Difficulty, and Opportunity score (1–100) uses an explicit, inspectable formula.
 - **Multi-app workspace** — Manage multiple apps in a single SQLite database with an inline sidebar app switcher (`project_id` isolation across keywords, listings, and rivals) and automatic migration from single-app databases.
-- **Calm, high-contrast UI** — Flat hairline dark and light workbench layout with tabular monospace numbers, inline controls (zero browser popups), and interactive SVG charts.
+- **Calm, high-contrast UI** — Flat slate-tinted hairline workbench (dark and light) on a 4px grid with `16px` line icons, tabular monospace numbers, inline controls (zero browser popups), and interactive SVG charts.
 
 ## Screenshots
 
 ### Keywords & Difficulty vs. Demand (Dark)
-![Termvane Keywords — Dark Mode](./assets/screenshots/keywords-v2-dark.png)
+![Termvane Keywords — Dark Mode](./assets/screenshots/keywords-v3-dark.png)
 
 ### Listings & Store Preview (Light)
-![Termvane Listings — Light Mode](./assets/screenshots/listings-v2-light.png)
+![Termvane Listings — Light Mode](./assets/screenshots/listings-v3-light.png)
 
 ## Features
 
