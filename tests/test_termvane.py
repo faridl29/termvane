@@ -118,6 +118,52 @@ class DatabaseAndServerTests(unittest.TestCase):
         self.assertTrue(self.db.delete_snapshot(snap_id))
         self.assertEqual(len(self.db.list_snapshots()), 0)
 
+    def test_multi_app_project_isolation(self) -> None:
+        projects = self.db.list_projects()
+        self.assertEqual(len(projects), 1)
+        p1 = projects[0]["id"]
+
+        p2 = self.db.create_project("HabitFlow", "com.example.habitflow")
+        self.assertNotEqual(p1, p2["id"])
+
+        self.db.save_snapshot(
+            {
+                "keyword": "app one kw",
+                "country": "us",
+                "demand_score": 70,
+                "difficulty_score": 25,
+                "opportunity_score": 72,
+            },
+            project_id=p1,
+        )
+        self.db.save_snapshot(
+            {
+                "keyword": "app two kw",
+                "country": "us",
+                "demand_score": 80,
+                "difficulty_score": 30,
+                "opportunity_score": 76,
+            },
+            project_id=p2["id"],
+        )
+
+        self.assertEqual([r["keyword"] for r in self.db.list_snapshots(project_id=p1)], ["app one kw"])
+        self.assertEqual([r["keyword"] for r in self.db.list_snapshots(project_id=p2["id"])], ["app two kw"])
+
+        self.db.upsert_listing(
+            {"platform": "google_play", "locale": "en-US", "title": "App Two Title"},
+            project_id=p2["id"],
+        )
+        p1_title = self.db.list_listings(platform="google_play", project_id=p1)[0]["title"]
+        p2_title = self.db.list_listings(platform="google_play", project_id=p2["id"])[0]["title"]
+        self.assertNotEqual(p1_title, p2_title)
+        self.assertEqual(p2_title, "App Two Title")
+
+        self.assertTrue(self.db.delete_project(p2["id"]))
+        self.assertEqual(len(self.db.list_projects()), 1)
+        with self.assertRaises(ValueError):
+            self.db.delete_project(p1)
+
     def test_server_endpoints_with_mocked_apple_api(self) -> None:
         server = create_server(host="127.0.0.1", port=0, db=self.db)
         port = server.server_address[1]

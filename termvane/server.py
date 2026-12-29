@@ -57,6 +57,15 @@ def _extract_title_keywords(rivals: list[dict[str, Any]]) -> list[dict[str, Any]
     return [{"word": w, "count": c} for w, c in ranked]
 
 
+def _parse_project_id(raw: Any) -> int | None:
+    if raw is None or raw == "":
+        return None
+    try:
+        return int(raw)
+    except (TypeError, ValueError):
+        return None
+
+
 def create_server(
     host: str = "127.0.0.1",
     port: int = 8000,
@@ -140,10 +149,17 @@ def create_server(
                         "version": __version__,
                         "storefronts": list(STOREFRONTS.values()),
                         "presets": STARTER_PRESET_KEYWORDS,
+                        "projects": database.list_projects(),
                         "gplay": gplay_api.status(settings),
                     },
                 )
                 return
+
+            if path == "/api/projects":
+                self._send_json(200, {"items": database.list_projects()})
+                return
+
+            project_id = _parse_project_id(qs.get("project_id", [""])[0])
 
             if path == "/api/keywords/history":
                 country = qs.get("country", [""])[0]
@@ -153,13 +169,13 @@ def create_server(
                     limit = int(limit_raw)
                 except ValueError:
                     limit = 300
-                rows = database.list_snapshots(country=country, search=q, limit=limit)
+                rows = database.list_snapshots(country=country, search=q, limit=limit, project_id=project_id)
                 self._send_json(200, {"items": rows, "count": len(rows)})
                 return
 
             if path == "/api/keywords/export.csv":
                 country = qs.get("country", [""])[0]
-                rows = database.list_snapshots(country=country, limit=2000)
+                rows = database.list_snapshots(country=country, limit=2000, project_id=project_id)
                 buf = io.StringIO()
                 writer = csv.writer(buf)
                 writer.writerow(
@@ -208,12 +224,12 @@ def create_server(
 
             if path == "/api/listings":
                 platform = qs.get("platform", [""])[0]
-                items = database.list_listings(platform=platform)
+                items = database.list_listings(platform=platform, project_id=project_id)
                 self._send_json(200, {"items": items})
                 return
 
             if path == "/api/listings/export.md":
-                items = database.list_listings()
+                items = database.list_listings(project_id=project_id)
                 lines = ["# Termvane — Exported Listings", ""]
                 for item in items:
                     lines.append(f"## {item['platform']} — `{item['locale']}`")
@@ -245,7 +261,7 @@ def create_server(
                 return
 
             if path == "/api/rivals":
-                items = database.list_rivals()
+                items = database.list_rivals(project_id=project_id)
                 self._send_json(
                     200,
                     {"items": items, "title_keywords": _extract_title_keywords(items)},
@@ -267,6 +283,35 @@ def create_server(
             path = parsed.path
             body = self._read_json()
 
+            project_id = _parse_project_id(body.get("project_id"))
+
+            if path == "/api/projects":
+                try:
+                    created = database.create_project(
+                        name=str(body.get("name") or ""),
+                        package_name=str(body.get("package_name") or ""),
+                    )
+                    self._send_json(200, {"item": created, "items": database.list_projects()})
+                except ValueError as exc:
+                    self._send_json(400, {"error": str(exc)})
+                return
+
+            m_proj_upd = re.match(r"^/api/projects/(\d+)$", path)
+            if m_proj_upd:
+                try:
+                    updated = database.update_project(
+                        int(m_proj_upd.group(1)),
+                        name=body.get("name"),
+                        package_name=body.get("package_name"),
+                    )
+                    if not updated:
+                        self._send_json(404, {"error": "Project not found."})
+                        return
+                    self._send_json(200, {"item": updated, "items": database.list_projects()})
+                except ValueError as exc:
+                    self._send_json(400, {"error": str(exc)})
+                return
+
             if path == "/api/keywords/batch":
                 keywords = _split_keywords(body.get("keywords"))
                 countries_raw = body.get("countries") or ["us"]
@@ -278,7 +323,7 @@ def create_server(
                 saved = 0
                 for item in results:
                     if "error" not in item:
-                        item["id"] = database.save_snapshot(item)
+                        item["id"] = database.save_snapshot(item, project_id=project_id)
                         saved += 1
                 self._send_json(
                     200,
@@ -291,7 +336,7 @@ def create_server(
                 return
 
             if path == "/api/keywords/clear":
-                deleted = database.clear_snapshots()
+                deleted = database.clear_snapshots(project_id=project_id)
                 self._send_json(200, {"deleted": deleted})
                 return
 
@@ -311,7 +356,7 @@ def create_server(
                 return
 
             if path == "/api/listings":
-                saved = database.upsert_listing(body)
+                saved = database.upsert_listing(body, project_id=project_id)
                 self._send_json(200, {"item": saved})
                 return
 
@@ -378,7 +423,8 @@ def create_server(
                             "url": norm["url"],
                             "bundle_id": norm["bundleId"],
                             "primary_genre": norm["primaryGenre"],
-                        }
+                        },
+                        project_id=project_id,
                     )
                 else:
                     saved = database.upsert_rival(
@@ -387,13 +433,14 @@ def create_server(
                             "country": country,
                             "name": str(body.get("name") or f"App {track_id}"),
                             "seller": str(body.get("seller") or ""),
-                        }
+                        },
+                        project_id=project_id,
                     )
                 self._send_json(200, {"item": saved})
                 return
 
             if path == "/api/rivals/refresh":
-                rivals = database.list_rivals()
+                rivals = database.list_rivals(project_id=project_id)
                 refreshed = 0
                 errors: list[str] = []
                 for r in rivals:
@@ -422,12 +469,13 @@ def create_server(
                                     "url": norm["url"],
                                     "bundle_id": norm["bundleId"],
                                     "primary_genre": norm["primaryGenre"],
-                                }
+                                },
+                                project_id=project_id,
                             )
                             refreshed += 1
                     except Exception as exc:
                         errors.append(f"{r.get('name')}: {exc}")
-                items = database.list_rivals()
+                items = database.list_rivals(project_id=project_id)
                 self._send_json(
                     200,
                     {
@@ -464,7 +512,8 @@ def create_server(
                                 "title": entry.get("title", ""),
                                 "short_desc": entry.get("shortDescription", ""),
                                 "full_desc": entry.get("fullDescription", ""),
-                            }
+                            },
+                            project_id=project_id,
                         )
                 self._send_json(200 if res.get("ok") else 400, res)
                 return
@@ -497,6 +546,15 @@ def create_server(
         def do_DELETE(self) -> None:
             parsed = urllib.parse.urlparse(self.path)
             path = parsed.path
+
+            m_proj_del = re.match(r"^/api/projects/(\d+)$", path)
+            if m_proj_del:
+                try:
+                    ok = database.delete_project(int(m_proj_del.group(1)))
+                    self._send_json(200 if ok else 404, {"deleted": ok, "items": database.list_projects()})
+                except ValueError as exc:
+                    self._send_json(400, {"error": str(exc)})
+                return
 
             m_hist = re.match(r"^/api/keywords/history/(\d+)$", path)
             if m_hist:

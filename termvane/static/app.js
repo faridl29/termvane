@@ -2,6 +2,8 @@
 
 const state = {
   meta: null,
+  projects: [],
+  projectId: null,
   selectedCountries: new Set(["us"]),
   latestResults: [],
   historyRows: [],
@@ -301,8 +303,12 @@ function renderKeywordTable() {
   renderOpportunityMatrix(rows);
 
   const countryFilter = document.getElementById("history-country-filter").value;
-  document.getElementById("csv-export-link").href = countryFilter
-    ? `/api/keywords/export.csv?country=${encodeURIComponent(countryFilter)}`
+  const expParams = new URLSearchParams();
+  if (state.projectId) expParams.set("project_id", String(state.projectId));
+  if (countryFilter) expParams.set("country", countryFilter);
+  const expQs = expParams.toString();
+  document.getElementById("csv-export-link").href = expQs
+    ? `/api/keywords/export.csv?${expQs}`
     : "/api/keywords/export.csv";
 
   if (!rows.length) {
@@ -423,6 +429,7 @@ async function loadKeywordHistory() {
   const country = document.getElementById("history-country-filter").value;
   const q = document.getElementById("history-search").value.trim();
   const params = new URLSearchParams();
+  if (state.projectId) params.set("project_id", String(state.projectId));
   if (country) params.set("country", country);
   if (q) params.set("q", q);
   const data = await api(`/api/keywords/history?${params.toString()}`);
@@ -446,7 +453,7 @@ function setupKeywordEvents() {
     try {
       const res = await api("/api/keywords/batch", {
         method: "POST",
-        body: { keywords, countries },
+        body: { project_id: state.projectId, keywords, countries },
       });
       state.latestResults = res.items || [];
       state.showingLatest = true;
@@ -474,8 +481,8 @@ function setupKeywordEvents() {
     loadKeywordHistory();
   });
   document.getElementById("btn-clear-history").addEventListener("click", async () => {
-    if (!confirm("Delete all saved keyword snapshots from SQLite?")) return;
-    await api("/api/keywords/clear", { method: "POST", body: {} });
+    if (!confirm("Delete all saved keyword snapshots for this app?")) return;
+    await api("/api/keywords/clear", { method: "POST", body: { project_id: state.projectId } });
     state.latestResults = [];
     await loadKeywordHistory();
   });
@@ -691,10 +698,17 @@ async function runLiveAnalyze() {
 }
 
 async function loadListings() {
-  const data = await api("/api/listings");
+  const qs = state.projectId ? `?project_id=${encodeURIComponent(state.projectId)}` : "";
+  const data = await api(`/api/listings${qs}`);
   state.listings = data.items || [];
   renderListingLocaleOptions();
   loadActiveListingIntoForm();
+  const mdLink = document.querySelector('a[href^="/api/listings/export.md"]');
+  if (mdLink) {
+    mdLink.href = state.projectId
+      ? `/api/listings/export.md?project_id=${encodeURIComponent(state.projectId)}`
+      : "/api/listings/export.md";
+  }
 }
 
 function setupOptimizerEvents() {
@@ -718,7 +732,7 @@ function setupOptimizerEvents() {
     if (!loc || !loc.trim()) return;
     await api("/api/listings", {
       method: "POST",
-      body: { platform: state.optPlatform, locale: loc.trim() },
+      body: { project_id: state.projectId, platform: state.optPlatform, locale: loc.trim() },
     });
     state.optLocale = loc.trim();
     await loadListings();
@@ -730,6 +744,7 @@ function setupOptimizerEvents() {
 
   document.getElementById("btn-opt-save").addEventListener("click", async () => {
     const payload = {
+      project_id: state.projectId,
       platform: state.optPlatform,
       locale: state.optLocale,
       title: document.getElementById("opt-title").value,
@@ -741,7 +756,8 @@ function setupOptimizerEvents() {
       target_keywords: document.getElementById("opt-targets").value,
     };
     await api("/api/listings", { method: "POST", body: payload });
-    const data = await api("/api/listings");
+    const qs = state.projectId ? `?project_id=${encodeURIComponent(state.projectId)}` : "";
+    const data = await api(`/api/listings${qs}`);
     state.listings = data.items || [];
     document.getElementById("opt-status").textContent = `Saved ${state.optLocale} draft`;
   });
@@ -811,7 +827,8 @@ function renderRivals(items, titleKeywords) {
 }
 
 async function loadRivals() {
-  const data = await api("/api/rivals");
+  const qs = state.projectId ? `?project_id=${encodeURIComponent(state.projectId)}` : "";
+  const data = await api(`/api/rivals${qs}`);
   renderRivals(data.items, data.title_keywords);
   const needsRefresh = (data.items || []).some((r) => !r.icon && Number(r.reviews || 0) === 0);
   if (needsRefresh && !state.rivalsAutoRefreshed) {
@@ -819,7 +836,7 @@ async function loadRivals() {
     const status = document.getElementById("rival-status");
     status.textContent = "Loading competitor metadata";
     try {
-      const ref = await api("/api/rivals/refresh", { method: "POST", body: {} });
+      const ref = await api("/api/rivals/refresh", { method: "POST", body: { project_id: state.projectId } });
       renderRivals(ref.items, ref.title_keywords);
       status.textContent = `Loaded ${ref.refreshed} rival(s)`;
     } catch (err) {
@@ -856,7 +873,12 @@ function setupRivalEvents() {
           btn.disabled = true;
           await api("/api/rivals", {
             method: "POST",
-            body: { track_id: Number(btn.dataset.id), country: btn.dataset.country, name: btn.dataset.name },
+            body: {
+              project_id: state.projectId,
+              track_id: Number(btn.dataset.id),
+              country: btn.dataset.country,
+              name: btn.dataset.name,
+            },
           });
           await loadRivals();
           btn.textContent = "Added";
@@ -873,7 +895,7 @@ function setupRivalEvents() {
     btn.disabled = true;
     status.textContent = "Refreshing tracked competitors";
     try {
-      const data = await api("/api/rivals/refresh", { method: "POST", body: {} });
+      const data = await api("/api/rivals/refresh", { method: "POST", body: { project_id: state.projectId } });
       renderRivals(data.items, data.title_keywords);
       status.textContent = `Refreshed ${data.refreshed} rival(s)${data.errors?.length ? ` (${data.errors.length} error)` : ""}`;
     } catch (err) {
@@ -981,9 +1003,62 @@ function setupGplayEvents() {
   });
 }
 
+function renderProjectSwitcher() {
+  const sel = document.getElementById("project-select");
+  if (!sel) return;
+  sel.innerHTML = state.projects
+    .map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`)
+    .join("");
+  if (state.projectId) {
+    sel.value = String(state.projectId);
+  }
+}
+
+async function switchProject(nextId) {
+  state.projectId = Number(nextId);
+  state.latestResults = [];
+  state.showingLatest = false;
+  state.expandedKey = null;
+  state.rivalsAutoRefreshed = false;
+  localStorage.setItem("termvane-project", String(state.projectId));
+  renderProjectSwitcher();
+  await Promise.all([loadKeywordHistory(), loadListings(), loadRivals()]);
+}
+
+function setupProjectSwitcher() {
+  const sel = document.getElementById("project-select");
+  const addBtn = document.getElementById("btn-new-project");
+  if (sel) {
+    sel.addEventListener("change", (ev) => {
+      switchProject(ev.target.value);
+    });
+  }
+  if (addBtn) {
+    addBtn.addEventListener("click", async () => {
+      const name = prompt("New app name:", "");
+      if (!name || !name.trim()) return;
+      const pkg = prompt("Android package name (optional):", "") || "";
+      const res = await api("/api/projects", {
+        method: "POST",
+        body: { name: name.trim(), package_name: pkg.trim() },
+      });
+      state.projects = res.items || state.projects;
+      if (res.item && res.item.id) {
+        await switchProject(res.item.id);
+      }
+    });
+  }
+}
+
 async function init() {
   setupThemeAndTabs();
   state.meta = await api("/api/meta");
+  state.projects = state.meta.projects || [];
+  const savedPid = Number(localStorage.getItem("termvane-project") || 0);
+  const found = state.projects.find((p) => Number(p.id) === savedPid);
+  state.projectId = found ? Number(found.id) : state.projects[0]?.id ?? 1;
+  renderProjectSwitcher();
+  setupProjectSwitcher();
   document.getElementById("meta-badge").textContent = `v${state.meta.version}`;
   renderStorefrontControls();
   setupKeywordEvents();
