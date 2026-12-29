@@ -30,10 +30,10 @@ Most ASO tools lock batch keyword checks behind subscriptions, require cloud acc
 ## Screenshots
 
 ### Keywords & Difficulty vs. Demand (Dark)
-![Termvane Keywords — Dark Mode](./assets/screenshots/keyword-research-dark.png)
+![Termvane Keywords — Dark Mode](./assets/screenshots/keywords-dark.png)
 
 ### Listings & Store Preview (Light)
-![Termvane Listings — Light Mode](./assets/screenshots/listing-optimizer-light.png)
+![Termvane Listings — Light Mode](./assets/screenshots/listings-light.png)
 
 ## Features
 
