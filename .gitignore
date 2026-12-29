@@ -1,0 +1,28 @@
+# Local database & backups (never commit private ASO history)
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# Secrets & service account keys
+*.env
+.env.*
+*service-account*.json
+*credentials*.json
+*.pem
+*.key
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

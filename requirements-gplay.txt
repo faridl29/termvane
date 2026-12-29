@@ -1,0 +1,4 @@
+# Optional dependencies for Google Play Developer API sync tab.
+# Core Termvane runs with zero pip installs (Python 3.10+ stdlib + SQLite).
+google-api-python-client>=2.150.0
+google-auth>=2.35.0
