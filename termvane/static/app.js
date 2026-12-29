@@ -272,7 +272,7 @@ function renderOpportunityMatrix(rows) {
   wrap.innerHTML = `
     <svg class="matrix-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Keyword opportunity scatter plot">
       ${gridSvg}
-      <text x="${padL + 8}" y="${padT + 13}" fill="var(--text-muted)" font-size="9.5" font-family="var(--font-mono)">SWEET SPOT</text>
+      <text x="${padL + 8}" y="${padT + 14}" fill="var(--text-muted)" font-size="10" font-family="var(--font-sans)">High demand, low difficulty</text>
       <text x="${padL + pw / 2}" y="${H - 1}" text-anchor="middle" fill="var(--text-muted)" font-size="9.5" font-family="var(--font-sans)">Difficulty →</text>
       <text x="10" y="${padT + ph / 2}" text-anchor="middle" fill="var(--text-muted)" font-size="9.5" font-family="var(--font-sans)" transform="rotate(-90 10 ${padT + ph / 2})">Demand →</text>
       ${dotsSvg}
@@ -1101,7 +1101,7 @@ function setupProjectSwitcher() {
   const submitForm = async () => {
     const name = nameInput.value.trim();
     if (!name) {
-      errEl.textContent = "App name is required.";
+      errEl.textContent = "App name is required";
       errEl.classList.remove("hidden");
       nameInput.focus();
       return;
