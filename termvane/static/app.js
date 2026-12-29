@@ -220,55 +220,59 @@ function renderOpportunityMatrix(rows) {
   }
 
   const W = 560;
-  const H = 260;
-  const padL = 40;
-  const padR = 20;
-  const padT = 16;
-  const padB = 34;
+  const H = 215;
+  const padL = 34;
+  const padR = 16;
+  const padT = 14;
+  const padB = 28;
   const pw = W - padL - padR;
   const ph = H - padT - padB;
   const sx = (diff) => padL + (Math.max(0, Math.min(100, Number(diff))) / 100) * pw;
   const sy = (dem) => padT + ph - (Math.max(0, Math.min(100, Number(dem))) / 100) * ph;
 
-  const sweetW = sx(45) - padL;
-  const sweetH = sy(60) - padT;
-
-  let gridSvg = "";
-  for (const tick of [0, 25, 50, 75, 100]) {
+  const midX = sx(50);
+  const midY = sy(50);
+  let gridSvg = `
+    <rect x="${padL}" y="${padT}" width="${pw}" height="${ph}" fill="none" stroke="var(--border)" stroke-width="1" />
+    <line x1="${midX}" y1="${padT}" x2="${midX}" y2="${padT + ph}" stroke="var(--border-strong)" stroke-width="1" stroke-dasharray="3 3" />
+    <line x1="${padL}" y1="${midY}" x2="${padL + pw}" y2="${midY}" stroke="var(--border-strong)" stroke-width="1" stroke-dasharray="3 3" />`;
+  for (const tick of [0, 50, 100]) {
     const x = sx(tick);
     const y = sy(tick);
-    gridSvg += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT + ph}" stroke="var(--border)" stroke-width="1" />`;
-    gridSvg += `<line x1="${padL}" y1="${y}" x2="${padL + pw}" y2="${y}" stroke="var(--border)" stroke-width="1" />`;
-    gridSvg += `<text x="${x}" y="${H - 12}" text-anchor="middle" fill="var(--text-muted)" font-size="11" font-family="var(--font-mono)">${tick}</text>`;
-    gridSvg += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="var(--text-muted)" font-size="11" font-family="var(--font-mono)">${tick}</text>`;
+    gridSvg += `<text x="${x}" y="${H - 12}" text-anchor="middle" fill="var(--text-muted)" font-size="10" font-family="var(--font-mono)">${tick}</text>`;
+    gridSvg += `<text x="${padL - 7}" y="${y + 3}" text-anchor="end" fill="var(--text-muted)" font-size="10" font-family="var(--font-mono)">${tick}</text>`;
   }
 
   const maxOpp = Math.max(...valid.map((v) => Number(v.r.opportunity_score || 0)));
+  let autoLabeledOne = false;
   const dotsSvg = valid
     .map(({ r, key }) => {
       const cx = sx(r.difficulty_score);
       const cy = sy(r.demand_score);
       const isSelected = state.expandedKey === key;
-      const isLead = Number(r.opportunity_score) === maxOpp;
-      const fill = isSelected || isLead ? "var(--accent)" : "var(--text-secondary)";
-      const radius = isSelected ? 7 : isLead ? 6 : 5;
+      const isLead = Number(r.opportunity_score) >= 75 || Number(r.opportunity_score) === maxOpp;
+      const fill = isSelected || isLead ? "var(--accent)" : "var(--text-muted)";
+      const radius = isSelected ? 6 : isLead ? 4.5 : 3.5;
       const label = `${r.keyword} (${String(r.country).toUpperCase()})`;
-      const showLabel = valid.length <= 12 || isSelected || isLead;
+      let showLabel = valid.length <= 8 || isSelected;
+      if (!showLabel && !autoLabeledOne && !state.expandedKey && Number(r.opportunity_score) === maxOpp) {
+        showLabel = true;
+        autoLabeledOne = true;
+      }
       return `
         <g class="matrix-point" data-key="${esc(key)}" data-readout="${esc(`${label} · D${r.demand_score} · Diff${r.difficulty_score} · Opp${r.opportunity_score}`)}">
-          <circle class="matrix-dot" cx="${cx}" cy="${cy}" r="${radius}" fill="${fill}" fill-opacity="${isSelected || isLead ? "1" : "0.78"}" stroke="var(--surface)" stroke-width="1.5" />
-          ${showLabel ? `<text x="${cx + (cx > W - 120 ? -9 : 9)}" y="${cy + 4}" text-anchor="${cx > W - 120 ? "end" : "start"}" fill="${isSelected || isLead ? "var(--text)" : "var(--text-secondary)"}" font-size="11" font-family="var(--font-sans)">${esc(r.keyword)}</text>` : ""}
+          <circle class="matrix-dot" cx="${cx}" cy="${cy}" r="${radius}" fill="${fill}" fill-opacity="${isSelected || isLead ? "1" : "0.7"}" stroke="var(--bg)" stroke-width="1.25" />
+          ${showLabel ? `<text x="${cx + (cx > W - 120 ? -8 : 8)}" y="${cy + 3.5}" text-anchor="${cx > W - 120 ? "end" : "start"}" fill="${isSelected || isLead ? "var(--text)" : "var(--text-secondary)"}" font-size="10.5" font-family="var(--font-sans)">${esc(r.keyword)}</text>` : ""}
         </g>`;
     })
     .join("");
 
   wrap.innerHTML = `
     <svg class="matrix-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Keyword opportunity scatter plot">
-      <rect x="${padL}" y="${padT}" width="${sweetW}" height="${sweetH}" fill="var(--accent-soft)" rx="4" />
-      <text x="${padL + 8}" y="${padT + 14}" fill="var(--accent)" font-size="10.5" font-family="var(--font-mono)">High demand · Low difficulty</text>
       ${gridSvg}
-      <text x="${padL + pw / 2}" y="${H - 0}" text-anchor="middle" fill="var(--text-muted)" font-size="10.5" font-family="var(--font-sans)">Difficulty →</text>
-      <text x="12" y="${padT + ph / 2}" text-anchor="middle" fill="var(--text-muted)" font-size="10.5" font-family="var(--font-sans)" transform="rotate(-90 12 ${padT + ph / 2})">Demand →</text>
+      <text x="${padL + 8}" y="${padT + 13}" fill="var(--text-muted)" font-size="9.5" font-family="var(--font-mono)">SWEET SPOT</text>
+      <text x="${padL + pw / 2}" y="${H - 1}" text-anchor="middle" fill="var(--text-muted)" font-size="9.5" font-family="var(--font-sans)">Difficulty →</text>
+      <text x="10" y="${padT + ph / 2}" text-anchor="middle" fill="var(--text-muted)" font-size="9.5" font-family="var(--font-sans)" transform="rotate(-90 10 ${padT + ph / 2})">Demand →</text>
       ${dotsSvg}
     </svg>`;
 

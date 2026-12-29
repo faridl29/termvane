@@ -25,25 +25,25 @@ Most ASO tools lock batch keyword checks behind subscriptions, require cloud acc
 - **Zero core dependencies** — Built with pure Python standard library (`http.server`, `urllib`, `plistlib`, `sqlite3`, `concurrent.futures`) and vanilla HTML/CSS/JS with zero external CDNs.
 - **No artificial caps** — Score unlimited keywords across up to 10 App Store storefronts in parallel.
 - **Transparent scoring** — Every Demand, Difficulty, and Opportunity score (1–100) uses an explicit, inspectable formula.
-- **Calm, high-contrast UI** — Graphite + Ember dark and light themes on a 4px grid, engineered for readability with tabular monospace numbers and interactive SVG charts.
+- **Calm, high-contrast UI** — Flat hairline dark and light workbench layout with tabular monospace numbers and interactive SVG charts.
 
 ## Screenshots
 
-### Keyword Research & Opportunity Matrix (Dark)
-![Termvane Keyword Research — Dark Mode](./assets/screenshots/keyword-research-dark.png)
+### Keywords & Difficulty vs. Demand (Dark)
+![Termvane Keywords — Dark Mode](./assets/screenshots/keyword-research-dark.png)
 
-### Listing Optimizer & Store Snippet Preview (Light)
-![Termvane Listing Optimizer — Light Mode](./assets/screenshots/listing-optimizer-light.png)
+### Listings & Store Preview (Light)
+![Termvane Listings — Light Mode](./assets/screenshots/listing-optimizer-light.png)
 
 ## Features
 
 | Workspace | What it does |
 | --- | --- |
-| **Keyword Research** | Concurrent batch scoring for unlimited `keyword × storefront` pairs across 10 Apple storefronts (`US`, `GB`, `DE`, `NL`, `JP`, `ID`, `AU`, `CA`, `FR`, `ES`). Interactive Difficulty-vs-Demand **Opportunity Matrix** scatter plot, expandable Top-10 ranking apps, clickable autocomplete hints, SQLite history, search/country filters, and CSV export. |
-| **Autocomplete Explorer** | Queries live Apple Search Hints plist endpoints with optional `a–z` suffix expansion to uncover long-tail keywords. Select terms and send them straight into batch scoring with one click. |
-| **Listing Optimizer** | Validates **Google Play** (`30 / 80 / 4000 / 500` chars) and **App Store** (`30 / 30 / 100` chars) budgets in real time, shows the **167-character above-the-fold preview**, detects wasted title/short-description overlap, flags keyword stuffing (>3.5% density) and duplicate iOS tokens, tracks comma spacing, and exports drafts to Markdown (`.md`). Includes clean starter drafts for a sample app (*FocusPulse*). |
-| **Rival Tracker** | Searches the public iTunes Search & Lookup APIs to track competing apps (icon, rating, review count, version, price), refreshes metadata in one click, and extracts repeated keywords from competitor titles. |
-| **Google Play Sync (Optional)** | Connects your own Google Play Console Service Account JSON key via the official `androidpublisher v3` API to pull published listings, push active drafts, and fetch recent user reviews. |
+| **Keywords** | Concurrent batch scoring for unlimited `keyword × storefront` pairs across 10 Apple storefronts (`US`, `GB`, `DE`, `NL`, `JP`, `ID`, `AU`, `CA`, `FR`, `ES`). Interactive Difficulty-vs-Demand scatter plot, inline metric strip, expandable Top-10 ranking apps, clickable autocomplete hints, SQLite history, search/country filters, and CSV export. |
+| **Autocomplete** | Queries live Apple Search Hints plist endpoints with optional `a–z` suffix expansion to uncover long-tail keywords. Select terms and send them straight into batch scoring with one click. |
+| **Listings** | Validates **Google Play** (`30 / 80 / 4000 / 500` chars) and **App Store** (`30 / 30 / 100` chars) budgets in real time, shows the **167-character above-the-fold preview**, detects wasted title/short-description overlap, flags keyword stuffing (>3.5% density) and duplicate iOS tokens, tracks comma spacing, and exports drafts to Markdown (`.md`). Includes clean starter drafts for a sample app (*FocusPulse*). |
+| **Rivals** | Searches the public iTunes Search & Lookup APIs to track competing apps (icon, rating, review count, version, price), refreshes metadata in one click, and extracts repeated keywords from competitor titles. |
+| **Play Sync (Optional)** | Connects your own Google Play Console Service Account JSON key via the official `androidpublisher v3` API to pull published listings, push active drafts, and fetch recent user reviews. |
 
 ## Installation & Quick Start
 
