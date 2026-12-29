@@ -251,6 +251,11 @@
             </div>
             <select id="opt-locale" class="input-compact" aria-label="Locale"></select>
             <button id="btn-new-locale" class="btn btn-ghost btn-sm" type="button">+ Locale</button>
+            <span id="new-locale-wrap" class="inline-add hidden">
+              <input id="new-locale-input" class="input-compact inline-add-input" type="text" placeholder="fr-FR" autocomplete="off" />
+              <button id="btn-add-locale" class="btn btn-primary btn-xs" type="button">Add</button>
+              <button id="btn-cancel-locale" class="btn btn-ghost btn-xs" type="button" aria-label="Cancel">×</button>
+            </span>
             <a class="btn btn-secondary btn-sm" href="/api/listings/export.md">Export .md</a>
           </div>
         </header>

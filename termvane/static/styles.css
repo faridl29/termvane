@@ -548,6 +548,23 @@ select:focus-visible {
 }
 .btn-danger:hover { background: rgba(224, 82, 82, 0.1); border-color: transparent; }
 .btn-danger-text { color: var(--negative); }
+.btn-danger-confirm {
+  color: var(--negative);
+  background: rgba(224, 82, 82, 0.12);
+  border-color: rgba(224, 82, 82, 0.35);
+}
+
+.inline-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.inline-add-input {
+  width: 84px !important;
+  min-width: 72px !important;
+  height: 26px !important;
+  font-family: var(--font-mono);
+}
 
 .action-bar {
   display: flex;

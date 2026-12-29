@@ -480,8 +480,26 @@ function setupKeywordEvents() {
     state.showingLatest = false;
     loadKeywordHistory();
   });
-  document.getElementById("btn-clear-history").addEventListener("click", async () => {
-    if (!confirm("Delete all saved keyword snapshots for this app?")) return;
+  let clearArmTimer = null;
+  const clearBtn = document.getElementById("btn-clear-history");
+  const resetClearBtn = () => {
+    if (clearArmTimer) {
+      clearTimeout(clearArmTimer);
+      clearArmTimer = null;
+    }
+    delete clearBtn.dataset.armed;
+    clearBtn.textContent = "Clear";
+    clearBtn.classList.remove("btn-danger-confirm");
+  };
+  clearBtn.addEventListener("click", async () => {
+    if (!clearBtn.dataset.armed) {
+      clearBtn.dataset.armed = "1";
+      clearBtn.textContent = "Confirm clear?";
+      clearBtn.classList.add("btn-danger-confirm");
+      clearArmTimer = setTimeout(resetClearBtn, 4000);
+      return;
+    }
+    resetClearBtn();
     await api("/api/keywords/clear", { method: "POST", body: { project_id: state.projectId } });
     state.latestResults = [];
     await loadKeywordHistory();
@@ -727,15 +745,45 @@ function setupOptimizerEvents() {
     loadActiveListingIntoForm();
   });
 
-  document.getElementById("btn-new-locale").addEventListener("click", async () => {
-    const loc = prompt("Locale code (for example fr-FR, es-ES, id-ID):", "fr-FR");
-    if (!loc || !loc.trim()) return;
-    await api("/api/listings", {
-      method: "POST",
-      body: { project_id: state.projectId, platform: state.optPlatform, locale: loc.trim() },
-    });
-    state.optLocale = loc.trim();
-    await loadListings();
+  const newLocBtn = document.getElementById("btn-new-locale");
+  const locWrap = document.getElementById("new-locale-wrap");
+  const locInput = document.getElementById("new-locale-input");
+  const locAddBtn = document.getElementById("btn-add-locale");
+  const locCancelBtn = document.getElementById("btn-cancel-locale");
+  const closeLocForm = () => {
+    locWrap.classList.add("hidden");
+    newLocBtn.classList.remove("hidden");
+    locInput.value = "";
+  };
+  const submitLoc = async () => {
+    const loc = locInput.value.trim();
+    if (!loc) {
+      locInput.focus();
+      return;
+    }
+    locAddBtn.disabled = true;
+    try {
+      await api("/api/listings", {
+        method: "POST",
+        body: { project_id: state.projectId, platform: state.optPlatform, locale: loc },
+      });
+      state.optLocale = loc;
+      closeLocForm();
+      await loadListings();
+    } finally {
+      locAddBtn.disabled = false;
+    }
+  };
+  newLocBtn.addEventListener("click", () => {
+    newLocBtn.classList.add("hidden");
+    locWrap.classList.remove("hidden");
+    locInput.focus();
+  });
+  locCancelBtn.addEventListener("click", closeLocForm);
+  locAddBtn.addEventListener("click", submitLoc);
+  locInput.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter") submitLoc();
+    if (ev.key === "Escape") closeLocForm();
   });
 
   ["opt-title", "opt-short", "opt-full", "opt-notes", "opt-subtitle", "opt-ios-kw", "opt-targets"].forEach((id) => {
