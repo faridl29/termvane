@@ -8,6 +8,7 @@ import json
 import mimetypes
 import os
 import re
+import sys
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
@@ -16,10 +17,21 @@ from . import __version__, apple_api, gplay_api, optimizer
 from .db import ASODatabase
 from .storefronts import STARTER_PRESET_KEYWORDS, STOREFRONTS, normalize_country
 
-_STATIC_DIR = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-    "static",
-)
+def _resolve_static_dir() -> str:
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        frozen_dir = os.path.join(sys._MEIPASS, "termvane", "static")
+        if os.path.isdir(frozen_dir):
+            return frozen_dir
+    package_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+    if os.path.isdir(package_dir):
+        return package_dir
+    return os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+        "static",
+    )
+
+
+_STATIC_DIR = _resolve_static_dir()
 
 
 def _split_keywords(raw: Any) -> list[str]:

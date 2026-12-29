@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+import io
 import json
 import os
+import sys
 import tempfile
 import threading
 import unittest
 import urllib.request
 from unittest import mock
 
-from termvane import apple_api, optimizer
+from termvane import __version__, apple_api, cli, db as db_mod, optimizer
 from termvane.db import ASODatabase
 from termvane.server import create_server
 
@@ -122,6 +124,16 @@ class DatabaseAndServerTests(unittest.TestCase):
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5) as r:
+                self.assertEqual(r.status, 200)
+                self.assertIn("Termvane", r.read().decode("utf-8"))
+
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/styles.css", timeout=5) as r:
+                self.assertEqual(r.status, 200)
+
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/app.js", timeout=5) as r:
+                self.assertEqual(r.status, 200)
+
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/favicon.svg", timeout=5) as r:
                 self.assertEqual(r.status, 200)
                 self.assertIn("image/svg+xml", r.headers.get("Content-Type", ""))
@@ -192,6 +204,33 @@ class DatabaseAndServerTests(unittest.TestCase):
         finally:
             server.shutdown()
             server.server_close()
+
+
+class PackagingAndCliTests(unittest.TestCase):
+    def test_default_db_path_env_source_and_frozen(self) -> None:
+        with mock.patch.dict(os.environ, {"TERMVANE_DB": "~/custom-termvane/test.db"}, clear=False):
+            self.assertEqual(
+                db_mod.default_db_path(),
+                os.path.expanduser("~/custom-termvane/test.db"),
+            )
+
+        clean_env = {k: v for k, v in os.environ.items() if k != "TERMVANE_DB"}
+        with mock.patch.dict(os.environ, clean_env, clear=True):
+            source_path = db_mod.default_db_path()
+            self.assertTrue(source_path.endswith(os.path.join("data", "termvane.db")))
+
+            with mock.patch.object(sys, "frozen", True, create=True):
+                frozen_path = db_mod.default_db_path()
+                self.assertTrue(frozen_path.endswith("termvane.db"))
+                self.assertNotEqual(frozen_path, source_path)
+
+    def test_cli_version_flag(self) -> None:
+        stdout = io.StringIO()
+        with mock.patch.object(sys, "stdout", stdout):
+            with self.assertRaises(SystemExit) as ctx:
+                cli.main(["--version"])
+        self.assertEqual(ctx.exception.code, 0)
+        self.assertIn(f"Termvane {__version__}", stdout.getvalue())
 
 
 if __name__ == "__main__":

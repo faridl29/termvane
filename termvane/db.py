@@ -5,15 +5,46 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+import sys
 import threading
 from datetime import datetime, timezone
 from typing import Any
 
-_DEFAULT_DB_PATH = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-    "data",
-    "termvane.db",
-)
+def default_db_path() -> str:
+    """Resolve the default SQLite path for source checkouts and installed builds."""
+    env_path = os.environ.get("TERMVANE_DB", "").strip()
+    if env_path:
+        return os.path.expanduser(env_path)
+
+    repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if not getattr(sys, "frozen", False) and (
+        os.path.isfile(os.path.join(repo_root, "app.py"))
+        or os.path.isdir(os.path.join(repo_root, "data"))
+    ):
+        return os.path.join(repo_root, "data", "termvane.db")
+
+    if sys.platform == "darwin":
+        return os.path.join(
+            os.path.expanduser("~"),
+            "Library",
+            "Application Support",
+            "Termvane",
+            "termvane.db",
+        )
+    if sys.platform == "win32" or os.name == "nt":
+        base = os.environ.get("LOCALAPPDATA") or os.path.join(
+            os.path.expanduser("~"),
+            "AppData",
+            "Local",
+        )
+        return os.path.join(base, "Termvane", "termvane.db")
+
+    base = os.environ.get("XDG_DATA_HOME") or os.path.join(
+        os.path.expanduser("~"),
+        ".local",
+        "share",
+    )
+    return os.path.join(base, "termvane", "termvane.db")
 
 _SEED_GOOGLE_PLAY_LISTINGS: list[dict[str, str]] = [
     {
@@ -62,8 +93,11 @@ def _now_iso() -> str:
 class ASODatabase:
     """Thread-safe SQLite wrapper using WAL mode."""
 
-    def __init__(self, db_path: str = _DEFAULT_DB_PATH) -> None:
-        self.db_path = db_path
+    def __init__(self, db_path: str | None = None) -> None:
+        self.db_path = db_path or default_db_path()
+        parent = os.path.dirname(os.path.abspath(self.db_path))
+        if parent:
+            os.makedirs(parent, exist_ok=True)
         self._lock = threading.Lock()
         self.init_db()
 

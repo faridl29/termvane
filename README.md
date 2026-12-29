@@ -45,13 +45,77 @@ Most ASO tools lock batch keyword checks behind subscriptions, require cloud acc
 | **Rival Tracker** | Searches the public iTunes Search & Lookup APIs to track competing apps (icon, rating, review count, version, price), refreshes metadata in one click, and extracts repeated keywords from competitor titles. |
 | **Google Play Sync (Optional)** | Connects your own Google Play Console Service Account JSON key via the official `androidpublisher v3` API to pull published listings, push active drafts, and fetch recent user reviews. |
 
-## Quick Start
+## Installation & Quick Start
 
-### Prerequisites
-- **Python 3.10+** (tested on Python 3.12+)
-- Internet access for live App Store queries (existing SQLite history and the Listing Optimizer work offline)
+Pick whichever install method fits your setup — then open **`http://127.0.0.1:8000/`** (Termvane automatically opens your browser on interactive launches).
 
-### Run locally
+### 1. One-Line Installer (macOS, Linux, Windows)
+
+Downloads the latest standalone binary from GitHub Releases (when available) with SHA256 verification, and automatically falls back to a zero-dependency Python 3.10+ source install if no release binary matches your platform yet.
+
+**macOS & Linux:**
+```bash
+curl -fsSL https://raw.githubusercontent.com/faridl29/Termvane/main/install.sh | sh
+```
+
+**Windows (PowerShell):**
+```powershell
+irm https://raw.githubusercontent.com/faridl29/Termvane/main/install.ps1 | iex
+```
+
+To uninstall (your local SQLite database is preserved):
+```bash
+# macOS & Linux
+curl -fsSL https://raw.githubusercontent.com/faridl29/Termvane/main/install.sh | sh -s -- --uninstall
+```
+```powershell
+# Windows (PowerShell)
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/faridl29/Termvane/main/install.ps1))) -Uninstall
+```
+
+### 2. Python Package (`uvx`, `pipx`, `pip`)
+
+Requires **Python 3.10+**.
+
+```bash
+# Run once without installing permanently
+uvx --from git+https://github.com/faridl29/Termvane.git termvane
+
+# Install globally as an isolated CLI command
+pipx install git+https://github.com/faridl29/Termvane.git
+
+# Or install with pip
+pip install git+https://github.com/faridl29/Termvane.git
+```
+
+Include optional Google Play Developer API dependencies:
+```bash
+pip install "termvane[gplay] @ git+https://github.com/faridl29/Termvane.git"
+```
+
+### 3. Homebrew (macOS & Linux)
+
+Once the tap repository is published (see [packaging/homebrew/README.md](./packaging/homebrew/README.md)):
+
+```bash
+brew install faridl29/tap/termvane
+termvane
+```
+
+### 4. Standalone Binaries (No Python Required)
+
+Every tagged GitHub Release (`v*`) builds single-file binaries via GitHub Actions and publishes SHA256 checksums (`checksums.txt`):
+
+| Platform | Archive |
+| --- | --- |
+| macOS (Apple Silicon) | `termvane-darwin-arm64.tar.gz` |
+| macOS (Intel `x86_64`) | `termvane-darwin-x86_64.tar.gz` |
+| Linux (`x86_64`) | `termvane-linux-x86_64.tar.gz` |
+| Windows (`x86_64`) | `termvane-windows-x86_64.zip` |
+
+> **Note:** Release binaries are currently unsigned. On first launch, macOS Gatekeeper or Windows SmartScreen may display an "unidentified developer" warning — you can allow it in System Settings → Privacy & Security (macOS) / *More info → Run anyway* (Windows), or use the Python / source install methods above.
+
+### 5. Run from Source
 
 ```bash
 git clone https://github.com/faridl29/Termvane.git
@@ -63,22 +127,25 @@ Or run directly with Python:
 
 ```bash
 python3 app.py --host 127.0.0.1 --port 8000
+# or
+python3 -m termvane
 ```
-
-Then open **`http://127.0.0.1:8000/`**.
 
 ### CLI Options
 
-| Flag | Default | Description |
+| Flag / Env Var | Default | Description |
 | --- | --- | --- |
 | `--host` | `127.0.0.1` | Bind address (keep loopback for local-only privacy) |
-| `--port` | `8000` | HTTP server port |
-| `--db` | `data/termvane.db` | Custom path to the SQLite database file |
+| `--port` | `8000` | HTTP server port (`0` auto-selects a free port) |
+| `--db` / `TERMVANE_DB` | *Auto* | Custom SQLite database path |
+| `--open` | *Auto* | Always open the default browser on startup |
+| `--no-open` / `TERMVANE_NO_OPEN` | Off | Disable automatic browser launch |
+| `-V`, `--version` | — | Print Termvane version and exit |
 
 Passing extra flags through `./run.sh`:
 
 ```bash
-./run.sh 8080 --db ./data/custom.db
+./run.sh 8080 --db ./data/custom.db --no-open
 ```
 
 ## Scoring Methodology
@@ -144,7 +211,13 @@ Core Termvane requires zero `pip` installs. If you want to pull/push Google Play
 
 ```text
 termvane/
-├── app.py                     # CLI entrypoint (--host, --port, --db)
+├── .github/workflows/
+│   ├── ci.yml                 # Cross-platform tests, pip install check, sh -n
+│   └── release.yml            # Builds Mac/Linux/Win binaries + checksums + formula
+├── app.py                     # Source & PyInstaller entrypoint
+├── install.sh                 # POSIX one-line installer / uninstaller (macOS & Linux)
+├── install.ps1                # PowerShell one-line installer / uninstaller (Windows)
+├── pyproject.toml             # PEP 621 package metadata for pipx / uvx / pip
 ├── run.sh                     # Convenience launcher bound to 127.0.0.1
 ├── requirements-gplay.txt     # Optional Google Play Developer API deps
 ├── assets/
@@ -154,21 +227,24 @@ termvane/
 │   ├── termvane-icon.png      # 1024×1024 PNG icon for GitHub/docs
 │   ├── social-preview.png     # 1280×640 GitHub Open Graph banner
 │   └── screenshots/           # Clean UI screenshots
-├── static/
-│   ├── favicon.svg
-│   ├── index.html
-│   ├── styles.css
-│   └── app.js
+├── packaging/
+│   ├── build_binary.py        # PyInstaller build, smoke-test & archive helper
+│   └── homebrew/
+│       ├── termvane.rb        # Homebrew formula template
+│       └── README.md          # Tap setup & auto-update guide
 ├── termvane/
 │   ├── __init__.py
+│   ├── __main__.py            # `python3 -m termvane` entrypoint
+│   ├── cli.py                 # CLI argument parser & browser auto-open
 │   ├── apple_api.py           # iTunes Search, Lookup, Hints & scoring
-│   ├── db.py                  # Thread-safe SQLite WAL persistence
+│   ├── db.py                  # Thread-safe SQLite WAL persistence & OS data paths
 │   ├── gplay_api.py           # Optional androidpublisher v3 wrapper
 │   ├── optimizer.py           # Google Play & App Store listing analyzers
 │   ├── server.py              # Local ThreadingHTTPServer & JSON API
-│   └── storefronts.py         # 10 storefront definitions & starter packs
+│   ├── storefronts.py         # 10 storefront definitions & starter packs
+│   └── static/                # Bundled UI (favicon.svg, index.html, styles.css, app.js)
 └── tests/
-    └── test_termvane.py       # Unit & HTTP integration tests
+    └── test_termvane.py       # Unit, HTTP & packaging tests
 ```
 
 ## Tests
@@ -179,7 +255,11 @@ python3 -m unittest discover -s tests -v
 
 ## Privacy & Data Notice
 
-- All user data lives locally in `data/termvane.db` (ignored by Git).
+- Local SQLite database location (override anytime via `--db` or `TERMVANE_DB`):
+  - **Source checkout:** `data/termvane.db` (ignored by Git)
+  - **Installed (macOS):** `~/Library/Application Support/Termvane/termvane.db`
+  - **Installed (Linux):** `${XDG_DATA_HOME:-~/.local/share}/termvane/termvane.db`
+  - **Installed (Windows):** `%LOCALAPPDATA%\Termvane\termvane.db`
 - Termvane sends **no telemetry, analytics, or crash reports**. Outbound requests go only to Apple's public iTunes/Hints endpoints when you run research, or to Google's official Play Developer API if you configure your own service account key.
 - Keyword scores are derived estimates from public App Store signals, not official Apple Search Ads or Google Play search volumes.
 

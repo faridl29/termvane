@@ -12,6 +12,10 @@ __pycache__/
 venv/
 env/
 .pytest_cache/
+build/
+dist/
+*.egg-info/
+.eggs/
 
 # Secrets & service account keys
 *.env

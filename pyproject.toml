@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "termvane"
+dynamic = ["version"]
+description = "Local-first App Store Optimization (ASO) workbench (Python stdlib + SQLite)"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "Miftah Faridl Al-Anshari" }]
+keywords = ["aso", "app-store-optimization", "itunes", "google-play", "keywords", "sqlite"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Web Environment",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = []
+
+[project.optional-dependencies]
+gplay = [
+  "google-api-python-client>=2.150.0",
+  "google-auth>=2.35.0",
+]
+
+[project.scripts]
+termvane = "termvane.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/faridl29/Termvane"
+Repository = "https://github.com/faridl29/Termvane"
+Issues = "https://github.com/faridl29/Termvane/issues"
+
+[tool.setuptools.dynamic]
+version = { attr = "termvane.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["termvane*"]
+
+[tool.setuptools.package-data]
+termvane = ["static/*"]
